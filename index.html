@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Multi-Currency Tracker & Transfer Comparison</title>
+  <style>
+    :root {
+      --bg-card: #1f2023;
+      --bg-surface: #28292e;
+      --bg-pill: #2c2d32;
+      --text-primary: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --accent-coral: #f28b82;
+      --accent-green: #81c995;
+      --accent-blue: #8ab4f8;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background: #131314;
+      color: var(--text-primary);
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+    }
+    .widget {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border-subtle);
+    }
+    .pair-picker-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+    .swap-btn {
+      height: 42px;
+      width: 38px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+    .swap-btn:hover {
+      background: #32343a;
+    }
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .control-group {
+      margin-bottom: 12px;
+    }
+    .pair-picker-row .control-group,
+    .control-row .control-group {
+      margin-bottom: 0;
+    }
+    .control-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: block;
+    }
+    .stepper, .select-box {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      color: var(--text-primary);
+    }
+    .stepper button {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 18px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+    }
+    .stepper input {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      text-align: right;
+      font-size: 15px;
+      font-weight: 500;
+      outline: none;
+      min-width: 0;
+    }
+    .stepper .prefix {
+      color: var(--text-secondary);
+      margin-right: 4px;
+      font-size: 15px;
+    }
+    .select-box select {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-size: 13.5px;
+      outline: none;
+      cursor: pointer;
+    }
+    .select-box select:disabled {
+      opacity: 0.75;
+      cursor: default;
+    }
+    .select-box select option {
+      background: #28292e;
+      color: #e8eaed;
+    }
+    /* Custom Currency Dropdown that displays ONLY the acronym when closed and full list on tap */
+    .currency-select-box {
+      position: relative;
+      padding: 0;
+    }
+    .currency-trigger {
+      width: 100%;
+      height: 100%;
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+    .currency-trigger-caret {
+      font-size: 11px;
+      color: var(--text-secondary);
+      transition: transform 0.15s ease;
+    }
+    .currency-select-box.open .currency-trigger-caret {
+      transform: rotate(180deg);
+    }
+    .currency-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      width: 230px;
+      max-height: 250px;
+      overflow-y: auto;
+      background: #28292e;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      z-index: 40;
+    }
+    .currency-select-box.right-align .currency-menu {
+      left: auto;
+      right: 0;
+    }
+    .currency-select-box.open .currency-menu {
+      display: block;
+    }
+    .currency-option {
+      width: 100%;
+      background: none;
+      border: none;
+      border-radius: 7px;
+      color: var(--text-primary);
+      font-size: 13px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .currency-option:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .currency-option.selected {
+      background: rgba(138, 180, 248, 0.16);
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+    .currency-option-code {
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .currency-option-name {
+      color: var(--text-secondary);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .currency-option.selected .currency-option-name {
+      color: var(--accent-blue);
+    }
+    .live-controls-bar {
+      display: none;
+      background: rgba(129, 201, 149, 0.08);
+      border: 1px solid rgba(129, 201, 149, 0.28);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .live-controls-bar.visible {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .live-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-green);
+      font-variant-numeric: tabular-nums;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      50% { transform: scale(1.25); opacity: 0.45; }
+      100% { transform: scale(0.95); opacity: 0.9; }
+    }
+    .live-lookback-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .live-lookback-wrap select {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    .quarter-bar {
+      display: none;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .quarter-bar.visible {
+      display: flex;
+    }
+    .q-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .q-btn.active {
+      background: rgba(138, 180, 248, 0.16);
+      border-color: rgba(138, 180, 248, 0.5);
+      color: var(--accent-blue);
+    }
+    .header-block {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .title-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .title-dash {
+      width: 12px;
+      height: 2px;
+      background: var(--accent-coral);
+      flex-shrink: 0;
+    }
+    .title-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .live-pill-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .live-pill-btn.active {
+      background: rgba(129, 201, 149, 0.16);
+      border-color: rgba(129, 201, 149, 0.5);
+      color: var(--accent-green);
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 10px;
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-label {
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .metric-val {
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .pos { color: var(--accent-green); }
+    .neg { color: var(--accent-coral); }
+    .overlay-toggles {
+      display: flex;
+      flex-wrap: nowrap;          /* all four chips stay on one line */
+      gap: 5px;
+      margin-top: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .overlay-toggles::-webkit-scrollbar { display: none; }
+    .chip-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      transition: all 0.15s ease;
+    }
+    .chip-btn.high .chip-dot { background: #81c995; }
+    .chip-btn.low .chip-dot { background: #f28b82; }
+    .chip-btn.active.high {
+      background: rgba(129, 201, 149, 0.14);
+      border-color: rgba(129, 201, 149, 0.45);
+    }
+    .chip-btn.active.low {
+      background: rgba(242, 139, 130, 0.14);
+      border-color: rgba(242, 139, 130, 0.45);
+    }
+    .chip-btn.active {
+      background: rgba(242, 139, 130, 0.14);
+      border-color: rgba(242, 139, 130, 0.45);
+      color: var(--text-primary);
+    }
+    .chip-btn.active.sma {
+      background: rgba(138, 180, 248, 0.14);
+      border-color: rgba(138, 180, 248, 0.45);
+    }
+    .chip-btn.best-rate .chip-dot { background: #fdd663; }
+    .chip-btn.active.best-rate {
+      background: rgba(253, 214, 99, 0.14);
+      border-color: rgba(253, 214, 99, 0.5);
+    }
+    .chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .scrub-bar {
+      height: 32px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      margin: 8px 0 4px;
+    }
+    /* Scrub readout: frameless text that sits right above the tracker line */
+    .scrub-pill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 3;
+      background: none;
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+      text-align: center;
+      color: var(--text-primary);
+      white-space: nowrap;
+      width: max-content;
+      max-width: calc(100% - 8px);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      pointer-events: none;
+      text-shadow: 0 0 3px #18191c, 0 0 6px #18191c, 0 0 9px #18191c;
+    }
+    .scrub-pill .pill-main {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .scrub-pill .pill-sub {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+    .chart-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      background: rgba(32, 33, 36, 0.92);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 4;
+      white-space: nowrap;
+    }
+    .chart-toast.show { opacity: 1; }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+    #chartSvg {
+      width: 100%;
+      height: 245px;
+      display: block;
+      overflow: visible;
+    }
+    .chart-action-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .chart-action-btn.enlarge-btn {
+      margin-left: auto;
+      height: 24px;
+      padding: 0 2px;
+      background: none;
+      border: 0;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .chart-action-btn.enlarge-btn:hover,
+    .chart-action-btn.enlarge-btn.active {
+      background: none;
+      color: var(--text-primary);
+    }
+    .chart-action-btn.enlarge-btn svg {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 auto;
+      overflow: visible;
+    }
+    /* Enlarged Mode: full-screen, edge-to-edge, follows the device's real orientation automatically */
+    body.chart-enlarged {
+      overflow: hidden;
+    }
+    .chart-stage.enlarged {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #18191c;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 0 0;
+      overflow: hidden;
+    }
+    .chart-stage.enlarged .chart-toolbar {
+      margin: 0 0 4px;
+      padding: 0 10px;
+      flex: 0 0 auto;
+    }
+    .chart-stage.enlarged .chart-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+    .chart-stage.enlarged #chartSvg {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .chart-stage.enlarged .chart-footer-row {
+      flex: 0 0 auto;
+      padding: 0 10px 8px;
+    }
+    /* Landscape phones: tighten chrome so the chart gets the most height */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .chart-stage.enlarged { padding-top: 6px; }
+      .chart-stage.enlarged .chart-footer-row { min-height: 0; padding-bottom: 4px; }
+    }
+    .axis-tick-text {
+      font-variant-numeric: tabular-nums;
+    }
+    .chart-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+      min-height: 22px;
+    }
+    .info-btn {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .info-btn:hover,
+    .info-btn[aria-expanded="true"] {
+      background: rgba(138, 180, 248, 0.14);
+      color: var(--text-primary);
+      border-color: rgba(138, 180, 248, 0.35);
+    }
+    .info-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 19;
+    }
+    .info-backdrop.open { display: block; }
+    .info-popover {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      bottom: auto;
+      transform: translate(-50%, -50%);
+      width: min(340px, calc(100vw - 32px));
+      max-width: none;
+      max-height: calc(100vh - 40px);
+      max-height: calc(100dvh - 40px);
+      overflow-y: auto;
+      background: #2b2c30;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 12px;
+      color: var(--text-primary);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      z-index: 20;
+    }
+    .info-popover.open {
+      display: block;
+    }
+    .info-popover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .info-popover-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .info-close-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .info-close-btn:hover {
+      background: rgba(242, 139, 130, 0.18);
+      color: var(--accent-coral);
+      border-color: rgba(242, 139, 130, 0.35);
+    }
+    .info-popover p {
+      margin-bottom: 8px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .info-popover strong {
+      color: var(--text-primary);
+    }
+    .report-btn {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent-coral);
+      color: #131314;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .report-output {
+      display: none;
+      margin-top: 8px;
+      background: #191a1d;
+      padding: 8px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 11px;
+      white-space: pre-wrap;
+      color: var(--text-primary);
+    }
+    .transfer-section {
+      margin-top: 14px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .transfer-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .transfer-section h3 {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .transfer-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+    .transfer-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .provider-count-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    a.provider-card {
+      color: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    a.provider-card:hover,
+    a.provider-card:focus-visible {
+      border-color: rgba(138, 180, 248, 0.55);
+      outline: none;
+    }
+    a.provider-card:active {
+      background: rgba(138, 180, 248, 0.08);
+    }
+    .provider-visit {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-blue);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    .provider-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .provider-card.highlighted {
+      border-color: rgba(253, 214, 99, 0.6);
+    }
+    .provider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .provider-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(129, 201, 149, 0.15);
+      color: var(--accent-green);
+    }
+    .badge.fee-badge {
+      background: rgba(138, 180, 248, 0.14);
+      color: var(--accent-blue);
+    }
+    .provider-payout {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .provider-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .view-all-btn {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent-blue);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .view-all-btn:active { background: rgba(138, 180, 248, 0.10); }
+    body.modal-open { overflow: hidden; }
+    .providers-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #18191c;
+      display: flex;
+      flex-direction: column;
+    }
+    .providers-modal[hidden] { display: none; }
+    .providers-modal-head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .pm-title { font-size: 15px; font-weight: 600; }
+    .pm-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .pm-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 15px;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .providers-modal-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px 24px;
+    }
+    .empty-providers {
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget" id="widget">
+    <!-- Precise Base & Target Currency Selectors (Acronym-only closed state, full list on tap) -->
+    <div class="pair-picker-row">
+      <div class="control-group">
+        <label class="control-label">From Currency</label>
+        <div class="select-box currency-select-box" id="fromCurrencyBox">
+          <button type="button" class="currency-trigger" id="fromCurrencyTrigger" aria-haspopup="listbox" aria-expanded="false">
+            <span id="fromCurrencyCodeText">GBP</span>
+            <span class="currency-trigger-caret">▼</span>
+          </button>
+          <div class="currency-menu" id="fromCurrencyMenu" role="listbox"></div>
+        </div>
+      </div>
+
+      <button type="button" class="swap-btn" id="swapBtn" title="Swap currencies" aria-label="Swap currencies">⇄</button>
+
+      <div class="control-group">
+        <label class="control-label">To Currency</label>
+        <div class="select-box currency-select-box right-align" id="toCurrencyBox">
+          <button type="button" class="currency-trigger" id="toCurrencyTrigger" aria-haspopup="listbox" aria-expanded="false">
+            <span id="toCurrencyCodeText">PKR</span>
+            <span class="currency-trigger-caret">▼</span>
+          </button>
+          <div class="currency-menu" id="toCurrencyMenu" role="listbox"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label class="control-label">Amount (<span id="baseCodeLabel">GBP</span>)</label>
+      <div class="stepper">
+        <button type="button" id="decBtn">−</button>
+        <span class="prefix" id="baseSymbol">£</span>
+        <input type="number" id="amountInput" value="200" min="1" max="1000000000000000" />
+        <button type="button" id="incBtn">+</button>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <div class="control-group">
+        <label class="control-label">Resolution</label>
+        <div class="select-box">
+          <select id="resolutionSelect">
+            <option value="second" style="display:none;">Second by second</option>
+            <option value="daily" selected>Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Timeframe</label>
+        <div class="select-box">
+          <select id="timeframeSelect">
+            <option value="1m">Last Month</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="6m" selected>6 Months Ago</option>
+            <option value="1y">1 Year</option>
+            <option value="all">All Time</option>
+            <option value="live">Live Now</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quarterly Period Selector -->
+    <div class="quarter-bar" id="quarterBar">
+      <button type="button" class="q-btn active" data-q="q4_2026">Q4 2026</button>
+      <button type="button" class="q-btn" data-q="q3_2026">Q3 2026</button>
+      <button type="button" class="q-btn" data-q="q2_2026">Q2 2026</button>
+      <button type="button" class="q-btn" data-q="q1_2026">Q1 2026</button>
+    </div>
+
+    <!-- Dedicated Live Now Intraday Controls -->
+    <div class="live-controls-bar" id="liveControlsBar">
+      <div class="live-status">
+        <span class="pulse-dot"></span>
+        <span id="liveClockLabel">LIVE • Second by second</span>
+      </div>
+      <div class="live-lookback-wrap">
+        <label for="lookbackSelect">Start from:</label>
+        <select id="lookbackSelect">
+          <option value="now">Now (exact moment)</option>
+          <option value="5">5 mins ago</option>
+          <option value="30" selected>30 mins ago</option>
+          <option value="60">1 hour ago</option>
+          <option value="300">5 hours ago</option>
+          <option value="midnight">Start of day (12:00 AM)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="header-block">
+      <div class="title-row">
+        <div class="title-left">
+          <span class="title-dash"></span>
+          <span class="title-text" id="headerTitle">Value of £200 (PKR)</span>
+        </div>
+        <button type="button" class="live-pill-btn" id="quickLiveBtn" title="Switch to Live Now Chart">
+          ● Live Now
+        </button>
+      </div>
+
+      <div class="metrics-grid">
+        <span class="metric-label">Current rate:</span>
+        <span class="metric-val" id="liveRateVal" style="color: var(--accent-blue);">1 GBP = 359.16 PKR</span>
+        <span class="metric-label">Net change:</span>
+        <span class="metric-val neg" id="netChangeVal">-3,330 PKR (-4.43%)</span>
+        <span class="metric-label">Period avg:</span>
+        <span class="metric-val" id="periodAvgVal">PKR 74,447 (372.23)</span>
+        <span class="metric-label">Period swing:</span>
+        <span class="metric-val" id="periodSwingVal">PKR 4,016 (5.59%)</span>
+      </div>
+
+      <div class="overlay-toggles">
+        <button type="button" class="chip-btn high active" id="toggleHighBtn">
+          <span class="chip-dot"></span> H (High)
+        </button>
+        <button type="button" class="chip-btn low active" id="toggleLowBtn">
+          <span class="chip-dot"></span> L (Low)
+        </button>
+        <button type="button" class="chip-btn sma" id="toggleSmaBtn">
+          <span class="chip-dot"></span> Trend
+        </button>
+        <button type="button" class="chip-btn best-rate" id="toggleBestBtn">
+          <span class="chip-dot"></span> Best rate
+        </button>
+      </div>
+    </div>
+
+    <div class="chart-stage" id="chartStage">
+      <div class="chart-wrap" id="chartWrap">
+        <div class="scrub-pill" id="scrubPill" aria-live="off"></div>
+        <div class="chart-toast" id="chartToast" role="status"></div>
+        <svg id="chartSvg" viewBox="0 0 380 245" preserveAspectRatio="none"></svg>
+        <div class="chart-footer-row">
+          <button type="button" class="info-btn" id="infoBtn" aria-label="Chart definitions" aria-expanded="false" title="Chart info & report">i</button>
+          <button type="button" class="chart-action-btn enlarge-btn" id="enlargeChartBtn" aria-pressed="false" aria-label="Enlarge chart to full screen" title="Enlarge chart to full screen">
+            <span id="enlargeIcon" aria-hidden="true"></span>
+            <span id="enlargeLabel">Enlarge</span>
+          </button>
+        </div>
+        <div class="info-backdrop" id="infoBackdrop"></div>
+        <div class="info-popover" id="infoPopover" role="dialog" aria-label="Chart definitions">
+          <div class="info-popover-header">
+            <span class="info-popover-title">Chart Info</span>
+            <button type="button" class="info-close-btn" id="infoCloseBtn" aria-label="Close chart info" title="Close">✕</button>
+          </div>
+          <p><strong>Hide labels:</strong> Double-tap any blank part of the chart to hide or restore the axis and chart labels. Scrubbing still works while they are hidden.</p>
+          <p><strong>Enlarge:</strong> Fills the whole screen edge to edge. Turn your phone sideways and the chart switches to landscape automatically; turn it back upright to return to portrait.</p>
+          <p><strong>Custom Currency Pairs:</strong> Tap From or To currency acronyms to expand all supported currencies, or 1-tap swap.</p>
+          <p><strong>Live Now:</strong> Second-by-second tracking starting from Now, 5m, 30m, 1h, 5h, or Start of day (12:00 AM).</p>
+          <button type="button" class="report-btn" id="genReportBtn">Generate Report</button>
+          <pre class="report-output" id="reportOutput"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="transfer-section">
+      <div class="transfer-header-row">
+        <h3 id="transferHeading">GBP to PKR Transfer Comparison</h3>
+      </div>
+      <div class="transfer-sub" id="transferSub">Estimated recipient payout for £200 (after fees)</div>
+      <div id="providersList"></div>
+      <button type="button" class="view-all-btn" id="viewAllBtn">View all providers</button>
+    </div>
+  </div>
+
+  <div class="providers-modal" id="providersModal" role="dialog" aria-modal="true" aria-labelledby="providersModalTitle" hidden>
+    <div class="providers-modal-head">
+      <div>
+        <div class="pm-title" id="providersModalTitle">All providers</div>
+        <div class="pm-sub" id="providersModalSub"></div>
+      </div>
+      <button type="button" class="pm-close" id="providersModalClose" aria-label="Close all providers">✕</button>
+    </div>
+    <div class="providers-modal-body" id="allProvidersList"></div>
+  </div>
+
+  <script>
+    function formatAdaptive(num, decimals = 2, smallDecimals = 0) {
+      if (!Number.isFinite(num)) return "0";
+      const abs = Math.abs(num);
+      const sign = num < 0 ? "-" : "";
+      const units = [
+        { v: 1e21, s: "Sx" },
+        { v: 1e18, s: "Qi" },
+        { v: 1e15, s: "Qa" },
+        { v: 1e12, s: "T" },
+        { v: 1e9, s: "B" },
+        { v: 1e6, s: "M" },
+        { v: 1e3, s: "K" }
+      ];
+      if (abs >= 100000) {
+        for (const u of units) {
+          if (abs >= u.v) {
+            return sign + (abs / u.v).toFixed(decimals).replace(/\.00$/, "") + u.s;
+          }
+        }
+      }
+      return sign + abs.toLocaleString("en-GB", {
+        minimumFractionDigits: smallDecimals,
+        maximumFractionDigits: smallDecimals
+      });
+    }
+
+    // Comprehensive global currency catalogue (ISO 4217) with GBP cross-rates & historical anchors
+    const CURRENCIES = {
+      AED: { name: "UAE Dirham", symbol: "د.إ", prefix: "AED ", perGbp: 4.7651, decimals: 2 },
+      AFN: { name: "Afghan Afghani", symbol: "؋", prefix: "؋", perGbp: 88.40, decimals: 0 },
+      ALL: { name: "Albanian Lek", symbol: "L", prefix: "ALL ", perGbp: 118.20, decimals: 0 },
+      AMD: { name: "Armenian Dram", symbol: "֏", prefix: "֏", perGbp: 502.50, decimals: 0 },
+      ANG: { name: "Netherlands Antillean Guilder", symbol: "ƒ", prefix: "ƒ", perGbp: 2.3230, decimals: 2 },
+      AOA: { name: "Angolan Kwanza", symbol: "Kz", prefix: "Kz", perGbp: 1185.0, decimals: 0 },
+      ARS: { name: "Argentine Peso", symbol: "$", prefix: "ARS ", perGbp: 1310.0, decimals: 0 },
+      AUD: { name: "Australian Dollar", symbol: "A$", prefix: "A$", perGbp: 1.9840, decimals: 2 },
+      AWG: { name: "Aruban Florin", symbol: "ƒ", prefix: "AWG ", perGbp: 2.3350, decimals: 2 },
+      AZN: { name: "Azerbaijani Manat", symbol: "₼", prefix: "₼", perGbp: 2.2060, decimals: 2 },
+      BAM: { name: "Bosnia & Herzegovina Convertible Mark", symbol: "KM", prefix: "KM ", perGbp: 2.3538, decimals: 2 },
+      BBD: { name: "Barbadian Dollar", symbol: "Bds$", prefix: "BBD ", perGbp: 2.5950, decimals: 2 },
+      BDT: { name: "Bangladeshi Taka", symbol: "৳", prefix: "৳", perGbp: 155.10, decimals: 0 },
+      BGN: { name: "Bulgarian Lev", symbol: "лв", prefix: "BGN ", perGbp: 2.3538, decimals: 2 },
+      BHD: { name: "Bahraini Dinar", symbol: ".د.ب", prefix: "BHD ", perGbp: 0.4887, decimals: 3 },
+      BIF: { name: "Burundian Franc", symbol: "FBu", prefix: "BIF ", perGbp: 3780.0, decimals: 0 },
+      BMD: { name: "Bermudian Dollar", symbol: "$", prefix: "BMD ", perGbp: 1.2975, decimals: 2 },
+      BND: { name: "Brunei Dollar", symbol: "B$", prefix: "BND ", perGbp: 1.7410, decimals: 2 },
+      BOB: { name: "Bolivian Boliviano", symbol: "Bs.", prefix: "BOB ", perGbp: 8.9650, decimals: 2 },
+      BRL: { name: "Brazilian Real", symbol: "R$", prefix: "R$", perGbp: 7.5820, decimals: 2 },
+      BSD: { name: "Bahamian Dollar", symbol: "B$", prefix: "BSD ", perGbp: 1.2975, decimals: 2 },
+      BTN: { name: "Bhutanese Ngultrum", symbol: "Nu.", prefix: "BTN ", perGbp: 110.09, decimals: 2 },
+      BWP: { name: "Botswana Pula", symbol: "P", prefix: "BWP ", perGbp: 17.640, decimals: 2 },
+      BYN: { name: "Belarusian Ruble", symbol: "Br", prefix: "BYN ", perGbp: 4.2450, decimals: 2 },
+      BZD: { name: "Belize Dollar", symbol: "BZ$", prefix: "BZD ", perGbp: 2.6130, decimals: 2 },
+      CAD: { name: "Canadian Dollar", symbol: "C$", prefix: "CA$", perGbp: 1.8120, decimals: 2 },
+      CDF: { name: "Congolese Franc", symbol: "FC", prefix: "CDF ", perGbp: 3690.0, decimals: 0 },
+      CHF: { name: "Swiss Franc", symbol: "CHF", prefix: "CHF ", perGbp: 1.1420, decimals: 2 },
+      CLP: { name: "Chilean Peso", symbol: "CLP$", prefix: "CLP$", perGbp: 1258.0, decimals: 0 },
+      CNY: { name: "Chinese Yuan", symbol: "¥", prefix: "CN¥", perGbp: 9.3940, decimals: 2 },
+      COP: { name: "Colombian Peso", symbol: "COL$", prefix: "COP$", perGbp: 5690.0, decimals: 0 },
+      CRC: { name: "Costa Rican Colón", symbol: "₡", prefix: "₡", perGbp: 662.0, decimals: 0 },
+      CUP: { name: "Cuban Peso", symbol: "₱", prefix: "CUP ", perGbp: 31.14, decimals: 2 },
+      CVE: { name: "Cape Verdean Escudo", symbol: "Esc", prefix: "CVE ", perGbp: 132.65, decimals: 0 },
+      CZK: { name: "Czech Koruna", symbol: "Kč", prefix: "CZK ", perGbp: 30.42, decimals: 2 },
+      DJF: { name: "Djiboutian Franc", symbol: "Fdj", prefix: "DJF ", perGbp: 230.50, decimals: 0 },
+      DKK: { name: "Danish Krone", symbol: "kr", prefix: "DKK ", perGbp: 8.9750, decimals: 2 },
+      DOP: { name: "Dominican Peso", symbol: "RD$", prefix: "DOP ", perGbp: 78.40, decimals: 2 },
+      DZD: { name: "Algerian Dinar", symbol: "د.ج", prefix: "DZD ", perGbp: 173.80, decimals: 2 },
+      EGP: { name: "Egyptian Pound", symbol: "E£", prefix: "E£", perGbp: 64.15, decimals: 2 },
+      ERN: { name: "Eritrean Nakfa", symbol: "Nfk", prefix: "ERN ", perGbp: 19.46, decimals: 2 },
+      ETB: { name: "Ethiopian Birr", symbol: "Br", prefix: "ETB ", perGbp: 156.80, decimals: 2 },
+      EUR: { name: "Euro", symbol: "€", prefix: "€", perGbp: 1.2035, decimals: 2 },
+      FJD: { name: "Fijian Dollar", symbol: "FJ$", prefix: "FJD ", perGbp: 2.9420, decimals: 2 },
+      FKP: { name: "Falkland Islands Pound", symbol: "£", prefix: "FKP ", perGbp: 1.0000, decimals: 2 },
+      FOK: { name: "Faroese Króna", symbol: "kr", prefix: "FOK ", perGbp: 8.9750, decimals: 2 },
+      GBP: { name: "British Pound", symbol: "£", prefix: "£", perGbp: 1.0000, decimals: 2 },
+      GEL: { name: "Georgian Lari", symbol: "₾", prefix: "₾", perGbp: 3.5320, decimals: 2 },
+      GGP: { name: "Guernsey Pound", symbol: "£", prefix: "GGP ", perGbp: 1.0000, decimals: 2 },
+      GHS: { name: "Ghanaian Cedi", symbol: "GH₵", prefix: "GH₵", perGbp: 20.45, decimals: 2 },
+      GIP: { name: "Gibraltar Pound", symbol: "£", prefix: "GIP ", perGbp: 1.0000, decimals: 2 },
+      GMD: { name: "Gambian Dalasi", symbol: "D", prefix: "GMD ", perGbp: 91.50, decimals: 2 },
+      GNF: { name: "Guinean Franc", symbol: "FG", prefix: "GNF ", perGbp: 11180.0, decimals: 0 },
+      GTQ: { name: "Guatemalan Quetzal", symbol: "Q", prefix: "GTQ ", perGbp: 10.02, decimals: 2 },
+      GYD: { name: "Guyanese Dollar", symbol: "G$", prefix: "GYD ", perGbp: 271.20, decimals: 0 },
+      HKD: { name: "Hong Kong Dollar", symbol: "HK$", prefix: "HK$", perGbp: 10.098, decimals: 2 },
+      HNL: { name: "Honduran Lempira", symbol: "L", prefix: "HNL ", perGbp: 32.15, decimals: 2 },
+      HTG: { name: "Haitian Gourde", symbol: "G", prefix: "HTG ", perGbp: 170.40, decimals: 2 },
+      HUF: { name: "Hungarian Forint", symbol: "Ft", prefix: "HUF ", perGbp: 492.50, decimals: 0 },
+      IDR: { name: "Indonesian Rupiah", symbol: "Rp", prefix: "Rp ", perGbp: 20480.0, decimals: 0 },
+      ILS: { name: "Israeli New Shekel", symbol: "₪", prefix: "₪", perGbp: 4.7820, decimals: 2 },
+      IMP: { name: "Isle of Man Pound", symbol: "£", prefix: "IMP ", perGbp: 1.0000, decimals: 2 },
+      INR: { name: "Indian Rupee", symbol: "₹", prefix: "₹", perGbp: 110.09, decimals: 0 },
+      IQD: { name: "Iraqi Dinar", symbol: "ع.د", prefix: "IQD ", perGbp: 1700.0, decimals: 0 },
+      IRR: { name: "Iranian Rial", symbol: "﷼", prefix: "IRR ", perGbp: 54600.0, decimals: 0 },
+      ISK: { name: "Icelandic Króna", symbol: "kr", prefix: "ISK ", perGbp: 178.40, decimals: 0 },
+      JEP: { name: "Jersey Pound", symbol: "£", prefix: "JEP ", perGbp: 1.0000, decimals: 2 },
+      JMD: { name: "Jamaican Dollar", symbol: "J$", prefix: "JMD ", perGbp: 202.80, decimals: 2 },
+      JOD: { name: "Jordanian Dinar", symbol: "JD", prefix: "JOD ", perGbp: 0.9199, decimals: 3 },
+      JPY: { name: "Japanese Yen", symbol: "¥", prefix: "¥", perGbp: 196.40, decimals: 0 },
+      KES: { name: "Kenyan Shilling", symbol: "KSh", prefix: "KSh ", perGbp: 167.80, decimals: 2 },
+      KGS: { name: "Kyrgyzstani Som", symbol: "с", prefix: "KGS ", perGbp: 112.40, decimals: 2 },
+      KHR: { name: "Cambodian Riel", symbol: "៛", prefix: "KHR ", perGbp: 5265.0, decimals: 0 },
+      KMF: { name: "Comorian Franc", symbol: "CF", prefix: "KMF ", perGbp: 592.40, decimals: 0 },
+      KRW: { name: "South Korean Won", symbol: "₩", prefix: "₩", perGbp: 1814.0, decimals: 0 },
+      KWD: { name: "Kuwaiti Dinar", symbol: "KD", prefix: "KWD ", perGbp: 0.3988, decimals: 3 },
+      KYD: { name: "Cayman Islands Dollar", symbol: "CI$", prefix: "KYD ", perGbp: 1.0812, decimals: 2 },
+      KZT: { name: "Kazakhstani Tenge", symbol: "₸", prefix: "₸", perGbp: 642.0, decimals: 2 },
+      LAK: { name: "Lao Kip", symbol: "₭", prefix: "₭", perGbp: 28450.0, decimals: 0 },
+      LBP: { name: "Lebanese Pound", symbol: "ل.ل", prefix: "LBP ", perGbp: 116100.0, decimals: 0 },
+      LKR: { name: "Sri Lankan Rupee", symbol: "Rs", prefix: "LKR ", perGbp: 378.50, decimals: 2 },
+      LRD: { name: "Liberian Dollar", symbol: "L$", prefix: "LRD ", perGbp: 249.50, decimals: 2 },
+      LSL: { name: "Lesotho Loti", symbol: "L", prefix: "LSL ", perGbp: 23.18, decimals: 2 },
+      LYD: { name: "Libyan Dinar", symbol: "ل.د", prefix: "LYD ", perGbp: 6.3120, decimals: 3 },
+      MAD: { name: "Moroccan Dirham", symbol: "د.م.", prefix: "MAD ", perGbp: 12.98, decimals: 2 },
+      MDL: { name: "Moldovan Leu", symbol: "L", prefix: "MDL ", perGbp: 23.15, decimals: 2 },
+      MGA: { name: "Malagasy Ariary", symbol: "Ar", prefix: "MGA ", perGbp: 5980.0, decimals: 0 },
+      MKD: { name: "Macedonian Denar", symbol: "ден", prefix: "MKD ", perGbp: 74.12, decimals: 2 },
+      MMK: { name: "Myanmar Kyat", symbol: "K", prefix: "MMK ", perGbp: 2725.0, decimals: 0 },
+      MNT: { name: "Mongolian Tögrög", symbol: "₮", prefix: "₮", perGbp: 4430.0, decimals: 0 },
+      MOP: { name: "Macanese Pataca", symbol: "MOP$", prefix: "MOP$", perGbp: 10.40, decimals: 2 },
+      MRU: { name: "Mauritanian Ouguiya", symbol: "UM", prefix: "MRU ", perGbp: 51.65, decimals: 2 },
+      MUR: { name: "Mauritian Rupee", symbol: "₨", prefix: "MUR ", perGbp: 60.40, decimals: 2 },
+      MVR: { name: "Maldivian Rufiyaa", symbol: ".Rf", prefix: "MVR ", perGbp: 20.01, decimals: 2 },
+      MWK: { name: "Malawian Kwacha", symbol: "MK", prefix: "MWK ", perGbp: 2245.0, decimals: 0 },
+      MXN: { name: "Mexican Peso", symbol: "MX$", prefix: "MX$", perGbp: 26.34, decimals: 2 },
+      MYR: { name: "Malaysian Ringgit", symbol: "RM", prefix: "RM ", perGbp: 5.7680, decimals: 2 },
+      MZN: { name: "Mozambican Metical", symbol: "MT", prefix: "MZN ", perGbp: 82.85, decimals: 2 },
+      NAD: { name: "Namibian Dollar", symbol: "N$", prefix: "N$", perGbp: 23.18, decimals: 2 },
+      NGN: { name: "Nigerian Naira", symbol: "₦", prefix: "₦", perGbp: 2145.0, decimals: 0 },
+      NIO: { name: "Nicaraguan Córdoba", symbol: "C$", prefix: "NIO ", perGbp: 47.78, decimals: 2 },
+      NOK: { name: "Norwegian Krone", symbol: "kr", prefix: "NOK ", perGbp: 14.12, decimals: 2 },
+      NPR: { name: "Nepalese Rupee", symbol: "रू", prefix: "NPR ", perGbp: 176.14, decimals: 2 },
+      NZD: { name: "New Zealand Dollar", symbol: "NZ$", prefix: "NZ$", perGbp: 2.1840, decimals: 2 },
+      OMR: { name: "Omani Rial", symbol: "﷼", prefix: "OMR ", perGbp: 0.4992, decimals: 3 },
+      PAB: { name: "Panamanian Balboa", symbol: "B/.", prefix: "PAB ", perGbp: 1.2975, decimals: 2 },
+      PEN: { name: "Peruvian Sol", symbol: "S/", prefix: "S/", perGbp: 4.8420, decimals: 2 },
+      PGK: { name: "Papua New Guinean Kina", symbol: "K", prefix: "PGK ", perGbp: 5.1450, decimals: 2 },
+      PHP: { name: "Philippine Peso", symbol: "₱", prefix: "₱", perGbp: 76.18, decimals: 2 },
+      PKR: { name: "Pakistani Rupee", symbol: "₨", prefix: "PKR ", perGbp: 359.16, decimals: 0 },
+      PLN: { name: "Polish złoty", symbol: "zł", prefix: "PLN ", perGbp: 5.1840, decimals: 2 },
+      PYG: { name: "Paraguayan Guaraní", symbol: "₲", prefix: "₲", perGbp: 10180.0, decimals: 0 },
+      QAR: { name: "Qatari Riyal", symbol: "﷼", prefix: "QAR ", perGbp: 4.7229, decimals: 2 },
+      RON: { name: "Romanian Leu", symbol: "lei", prefix: "RON ", perGbp: 5.9880, decimals: 2 },
+      RSD: { name: "Serbian Dinar", symbol: "дин.", prefix: "RSD ", perGbp: 140.85, decimals: 0 },
+      RUB: { name: "Russian Ruble", symbol: "₽", prefix: "₽", perGbp: 134.50, decimals: 2 },
+      RWF: { name: "Rwandan Franc", symbol: "FRw", prefix: "RWF ", perGbp: 1785.0, decimals: 0 },
+      SAR: { name: "Saudi Riyal", symbol: "﷼", prefix: "SAR ", perGbp: 4.8656, decimals: 2 },
+      SBD: { name: "Solomon Islands Dollar", symbol: "SI$", prefix: "SBD ", perGbp: 10.92, decimals: 2 },
+      SCR: { name: "Seychellois Rupee", symbol: "SR", prefix: "SCR ", perGbp: 18.42, decimals: 2 },
+      SDG: { name: "Sudanese Pound", symbol: "ج.س.", prefix: "SDG ", perGbp: 780.0, decimals: 0 },
+      SEK: { name: "Swedish Krona", symbol: "kr", prefix: "SEK ", perGbp: 13.86, decimals: 2 },
+      SGD: { name: "Singapore Dollar", symbol: "S$", prefix: "S$", perGbp: 1.7410, decimals: 2 },
+      SHP: { name: "Saint Helena Pound", symbol: "£", prefix: "SHP ", perGbp: 1.0000, decimals: 2 },
+      SLE: { name: "Sierra Leonean Leone", symbol: "Le", prefix: "SLE ", perGbp: 29.35, decimals: 2 },
+      SOS: { name: "Somali Shilling", symbol: "Sh", prefix: "SOS ", perGbp: 741.0, decimals: 0 },
+      SRD: { name: "Surinamese Dollar", symbol: "$", prefix: "SRD ", perGbp: 43.20, decimals: 2 },
+      SSP: { name: "South Sudanese Pound", symbol: "£", prefix: "SSP ", perGbp: 4120.0, decimals: 0 },
+      STN: { name: "São Tomé & Príncipe Dobra", symbol: "Db", prefix: "STN ", perGbp: 29.48, decimals: 2 },
+      SYP: { name: "Syrian Pound", symbol: "£S", prefix: "SYP ", perGbp: 16850.0, decimals: 0 },
+      SZL: { name: "Swazi Lilangeni", symbol: "E", prefix: "SZL ", perGbp: 23.18, decimals: 2 },
+      THB: { name: "Thai Baht", symbol: "฿", prefix: "฿", perGbp: 44.52, decimals: 2 },
+      TJS: { name: "Tajikistani Somoni", symbol: "SM", prefix: "TJS ", perGbp: 14.18, decimals: 2 },
+      TMT: { name: "Turkmenistan Manat", symbol: "T", prefix: "TMT ", perGbp: 4.5410, decimals: 2 },
+      TND: { name: "Tunisian Dinar", symbol: "د.ت", prefix: "TND ", perGbp: 4.0580, decimals: 3 },
+      TOP: { name: "Tongan Paʻanga", symbol: "T$", prefix: "TOP ", perGbp: 3.0740, decimals: 2 },
+      TRY: { name: "Turkish Lira", symbol: "₺", prefix: "₺", perGbp: 45.12, decimals: 2 },
+      TTD: { name: "Trinidad & Tobago Dollar", symbol: "TT$", prefix: "TTD ", perGbp: 8.8120, decimals: 2 },
+      TVD: { name: "Tuvaluan Dollar", symbol: "$", prefix: "TVD ", perGbp: 1.9840, decimals: 2 },
+      TWD: { name: "New Taiwan Dollar", symbol: "NT$", prefix: "NT$", perGbp: 42.18, decimals: 2 },
+      TZS: { name: "Tanzanian Shilling", symbol: "TSh", prefix: "TSh ", perGbp: 3440.0, decimals: 0 },
+      UAH: { name: "Ukrainian Hryvnia", symbol: "₴", prefix: "₴", perGbp: 53.75, decimals: 2 },
+      UGX: { name: "Ugandan Shilling", symbol: "USh", prefix: "USh ", perGbp: 4760.0, decimals: 0 },
+      USD: { name: "US Dollar", symbol: "$", prefix: "$", perGbp: 1.2975, decimals: 2 },
+      UYU: { name: "Uruguayan Peso", symbol: "$U", prefix: "UYU ", perGbp: 55.60, decimals: 2 },
+      UZS: { name: "Uzbekistani Som", symbol: "so'm", prefix: "UZS ", perGbp: 16640.0, decimals: 0 },
+      VES: { name: "Venezuelan Bolívar", symbol: "Bs.S", prefix: "VES ", perGbp: 58.90, decimals: 2 },
+      VND: { name: "Vietnamese Đồng", symbol: "₫", prefix: "₫", perGbp: 33020.0, decimals: 0 },
+      VUV: { name: "Vanuatu Vatu", symbol: "VT", prefix: "VUV ", perGbp: 155.40, decimals: 0 },
+      WST: { name: "Samoan Tālā", symbol: "WS$", prefix: "WST ", perGbp: 3.6120, decimals: 2 },
+      XAF: { name: "Central African CFA Franc", symbol: "FCFA", prefix: "FCFA ", perGbp: 789.60, decimals: 0 },
+      XCD: { name: "East Caribbean Dollar", symbol: "EC$", prefix: "EC$", perGbp: 3.5030, decimals: 2 },
+      XOF: { name: "West African CFA Franc", symbol: "CFA", prefix: "CFA ", perGbp: 789.60, decimals: 0 },
+      XPF: { name: "CFP Franc", symbol: "₣", prefix: "XPF ", perGbp: 143.60, decimals: 0 },
+      YER: { name: "Yemeni Rial", symbol: "﷼", prefix: "YER ", perGbp: 324.80, decimals: 0 },
+      ZAR: { name: "South African Rand", symbol: "R", prefix: "R ", perGbp: 23.18, decimals: 2 },
+      ZMW: { name: "Zambian Kwacha", symbol: "ZK", prefix: "ZMW ", perGbp: 35.15, decimals: 2 },
+      ZWL: { name: "Zimbabwean Dollar (legacy)", symbol: "Z$", prefix: "ZWL ", perGbp: 33.40, decimals: 2 },
+      ZWG: { name: "Zimbabwe Gold", symbol: "ZiG", prefix: "ZiG ", perGbp: 33.40, decimals: 2 },
+      KPW: { name: "North Korean Won", symbol: "₩", prefix: "KPW ", perGbp: 1168.0, decimals: 0 },
+      SVC: { name: "Salvadoran Colón", symbol: "₡", prefix: "SVC ", perGbp: 11.35, decimals: 2 },
+      XCG: { name: "Caribbean Guilder", symbol: "Cg", prefix: "XCG ", perGbp: 2.3230, decimals: 2 }
+    };
+
+    function getCurrencySeries(code, key) {
+      if (code === "GBP") return [1, 1, 1];
+      const base = CURRENCIES[code]?.perGbp ?? 1;
+      const shapes = {
+        "1m": [0.996, 1.004, 1.000],
+        q1_2026: [0.974, 0.971, 0.981],
+        q2_2026: [0.983, 0.989, 0.986],
+        q3_2026: [0.992, 1.011, 0.998],
+        q4_2026: [0.997, 1.001, 1.000],
+        "6m": [0.981, 1.011, 0.996, 1.000],
+        "1y": [0.972, 0.989, 1.011, 1.000],
+        all: [0.52, 0.78, 0.68, 0.74, 1.000]
+      };
+      const mults = shapes[key] || shapes["6m"];
+      return mults.map((m, idx) => idx === mults.length - 1 ? base : Number((base * m).toFixed(getRateDecimals(base))));
+    }
+
+    const state = {
+      fromCode: "GBP",
+      toCode: "PKR",
+      amount: 200,
+      resolution: "daily",
+      timeframe: "6m",
+      quarter: "q4_2026",
+      lookbackOption: "30",
+      activeIdx: null,
+      showHigh: true,
+      showLow: true,
+      showSma: false,
+      showBestRate: false,
+      isChartEnlarged: false,
+      hideLabels: false,
+      livePerGbp: {},
+      liveStreamPoints: [],
+      liveTimer: null,
+      apiPollCounter: 0
+    };
+
+    function getRateDecimals(rate) {
+      if (rate >= 100) return 2;
+      if (rate >= 1) return 4;
+      return 5;
+    }
+
+    function getCrossRate(fromCode, toCode) {
+      if (fromCode === toCode) return 1;
+      const fromPerGbp = state.livePerGbp[fromCode] ?? CURRENCIES[fromCode].perGbp;
+      const toPerGbp = state.livePerGbp[toCode] ?? CURRENCIES[toCode].perGbp;
+      return toPerGbp / fromPerGbp;
+    }
+
+    function sampleSeriesAt(arr, t) {
+      if (arr.length === 1) return arr[0];
+      const exact = t * (arr.length - 1);
+      const i0 = Math.min(arr.length - 2, Math.floor(exact));
+      const frac = exact - i0;
+      return arr[i0] + (arr[i0 + 1] - arr[i0]) * frac;
+    }
+
+    function buildDenseHistoricalSeries(fromCode, toCode, timeframe, quarter, resolution) {
+      const key = timeframe === "quarterly" ? quarter : timeframe;
+      const fromSeries = getCurrencySeries(fromCode, key);
+      const toSeries = getCurrencySeries(toCode, key);
+      const currentCross = getCrossRate(fromCode, toCode);
+      const dec = getRateDecimals(currentCross);
+
+      const targetPoints =
+        timeframe === "1m" ? 60 :
+        timeframe === "quarterly" ? 75 :
+        timeframe === "6m" ? 130 :
+        timeframe === "1y" ? 160 : 120;
+
+      const dense = [];
+      const pairKey = `${fromCode}_${toCode}`;
+      let seed = pairKey.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) + key.length * 19;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return (seed / 4294967296) - 0.5;
+      };
+
+      const rangeMap = {
+        "1m": [Date.UTC(2026, 10, 3), Date.UTC(2026, 11, 3)],
+        q1_2026: [Date.UTC(2026, 0, 1), Date.UTC(2026, 2, 31)],
+        q2_2026: [Date.UTC(2026, 3, 1), Date.UTC(2026, 5, 30)],
+        q3_2026: [Date.UTC(2026, 6, 1), Date.UTC(2026, 8, 30)],
+        q4_2026: [Date.UTC(2026, 9, 1), Date.UTC(2026, 11, 3)],
+        "6m": [Date.UTC(2026, 5, 3), Date.UTC(2026, 11, 3)],
+        "1y": [Date.UTC(2025, 11, 3), Date.UTC(2026, 11, 3)],
+        all: [Date.UTC(1998, 0, 1), Date.UTC(2026, 11, 3)]
+      };
+      const [startMs, endMs] = rangeMap[key] || rangeMap["6m"];
+
+      for (let i = 0; i < targetPoints; i++) {
+        const t = i / (targetPoints - 1);
+        const fVal = sampleSeriesAt(fromSeries, t);
+        const tVal = sampleSeriesAt(toSeries, t);
+        const baseR = fromCode === toCode ? 1 : (tVal / fVal);
+
+        const jitterScale = (i === 0 || i === targetPoints - 1 || fromCode === toCode)
+          ? 0
+          : baseR * 0.0028;
+        const rate = Number((baseR + rand() * jitterScale).toFixed(dec));
+
+        const dt = new Date(startMs + (endMs - startMs) * t);
+        let label;
+        if (i === targetPoints - 1) {
+          label = "Dec 3, 2026";
+        } else if (timeframe === "all" && i === 0) {
+          label = "Jan 1998";
+        } else if (timeframe === "all") {
+          label = dt.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+        } else {
+          label = dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        }
+
+        dense.push({ d: label, r: rate });
+      }
+
+      if (resolution === "daily" || resolution === "second") return dense;
+      const step = resolution === "weekly" ? 4 : resolution === "monthly" ? 10 : 16;
+      const sampled = [];
+      for (let i = 0; i < dense.length; i += step) sampled.push(dense[i]);
+      if (sampled[sampled.length - 1] !== dense[dense.length - 1]) {
+        sampled.push(dense[dense.length - 1]);
+      }
+      return sampled;
+    }
+
+    function formatTimeLabel(dateObj) {
+      return dateObj.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function getLookbackStartMs(nowMs) {
+      const opt = state.lookbackOption;
+      if (opt === "now") return nowMs;
+      if (opt === "midnight") {
+        const d = new Date(nowMs);
+        d.setHours(0, 0, 0, 0);
+        return d.getTime();
+      }
+      const mins = parseFloat(opt) || 30;
+      return nowMs - mins * 60 * 1000;
+    }
+
+    function initLiveStream() {
+      const baseRate = getCrossRate(state.fromCode, state.toCode);
+      const dec = getRateDecimals(baseRate);
+      const now = Date.now();
+      const startMs = getLookbackStartMs(now);
+
+      if (state.lookbackOption === "now") {
+        state.liveStreamPoints = [{
+          d: formatTimeLabel(new Date(now)),
+          r: Number(baseRate.toFixed(dec)),
+          ts: now
+        }];
+        return;
+      }
+
+      const elapsedMs = Math.max(10000, now - startMs);
+      const historyCount = 50;
+      const pts = [];
+      let walk = baseRate * (1 - 0.0014);
+
+      for (let i = 0; i < historyCount; i++) {
+        const frac = i / (historyCount - 1);
+        const ts = startMs + elapsedMs * frac;
+        if (i === historyCount - 1) {
+          walk = baseRate;
+        } else {
+          const pull = (baseRate - walk) * 0.14;
+          const stepNoise = state.fromCode === state.toCode ? 0 : (Math.random() - 0.48) * baseRate * 0.00045;
+          walk = walk + pull + stepNoise;
+        }
+        pts.push({
+          d: formatTimeLabel(new Date(ts)),
+          r: Number(walk.toFixed(dec)),
+          ts
+        });
+      }
+      state.liveStreamPoints = pts;
+    }
+
+    function appendLiveTick() {
+      if (state.timeframe !== "live") return;
+      const anchorRate = getCrossRate(state.fromCode, state.toCode);
+      const dec = getRateDecimals(anchorRate);
+      const lastPt = state.liveStreamPoints[state.liveStreamPoints.length - 1];
+      const prevRate = lastPt ? lastPt.r : anchorRate;
+
+      const meanReversion = (anchorRate - prevRate) * 0.16;
+      const tickDelta = state.fromCode === state.toCode
+        ? 0
+        : (Math.random() - 0.5) * anchorRate * 0.00045 + meanReversion;
+      const nextRate = Number((prevRate + tickDelta).toFixed(dec));
+      const now = Date.now();
+
+      state.liveStreamPoints.push({
+        d: formatTimeLabel(new Date(now)),
+        r: nextRate,
+        ts: now
+      });
+
+      if (state.liveStreamPoints.length > 120) {
+        state.liveStreamPoints.shift();
+      }
+
+      state.apiPollCounter += 1;
+      if (state.apiPollCounter % 30 === 0) {
+        fetchLiveRates(false);
+      }
+
+      render();
+    }
+
+    function startLiveStreamLoop() {
+      stopLiveStreamLoop();
+      initLiveStream();
+      state.liveTimer = setInterval(appendLiveTick, 1000);
+    }
+
+    function stopLiveStreamLoop() {
+      if (state.liveTimer) {
+        clearInterval(state.liveTimer);
+        state.liveTimer = null;
+      }
+    }
+
+    async function fetchLiveRates(reinitStream = true) {
+      const map = {};
+      Object.entries(CURRENCIES).forEach(([code, info]) => {
+        map[code] = info.perGbp;
+      });
+      try {
+        const res = await fetch("https://api.frankfurter.dev/v1/latest?base=GBP");
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.rates) {
+            Object.entries(data.rates).forEach(([k, v]) => {
+              if (map[k] !== undefined && Number.isFinite(v)) map[k] = v;
+            });
+          }
+        }
+      } catch (e) {
+        // Offline fallback rates remain active seamlessly
+      }
+      state.livePerGbp = map;
+      if (state.timeframe === "live" && reinitStream) {
+        initLiveStream();
+      }
+      render();
+    }
+
+    function getActivePoints() {
+      if (state.timeframe === "live") {
+        if (!state.liveStreamPoints.length) initLiveStream();
+        return state.liveStreamPoints;
+      }
+      return buildDenseHistoricalSeries(state.fromCode, state.toCode, state.timeframe, state.quarter, state.resolution);
+    }
+
+    // Expanded global money transfer & remittance providers (zero-fee and fee-based)
+    function getProvidersForPair(fromCode, toCode, latestRate, amount) {
+      const templates = [
+        { name: "Remitly", fixedFee: 0.00, pctFee: 0.0000, spread: 0.0042, speed: "Minutes", badge: "Zero fee" },
+        { name: "Wise", fixedFee: 1.10, pctFee: 0.0042, spread: 0.0000, speed: "Hours", badge: "Mid-market rate" },
+        { name: "Revolut", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0006, speed: "Instant", badge: "Zero fee" },
+        { name: "Atlantic Money", fixedFee: 3.00, pctFee: 0.0000, spread: 0.0000, speed: "1–2 Days", badge: "Flat £3 fee" },
+        { name: "Paysend", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0018, speed: "Minutes", badge: "Zero fee" },
+        { name: "Xe Money Transfer", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0024, speed: "1–2 Days", badge: "Zero fee" },
+        { name: "WorldRemit", fixedFee: 1.99, pctFee: 0.0000, spread: 0.0012, speed: "Minutes", badge: "Mobile wallet" },
+        { name: "Instarem", fixedFee: 0.00, pctFee: 0.0025, spread: -0.0004, speed: "Same Day", badge: "Low margin" },
+        { name: "Sendwave", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0032, speed: "Instant", badge: "Zero fee" },
+        { name: "LemFi", fixedFee: 0.00, pctFee: 0.0000, spread: 0.0028, speed: "Instant", badge: "Zero fee" },
+        { name: "TapTap Send", fixedFee: 0.00, pctFee: 0.0000, spread: 0.0021, speed: "Instant", badge: "Zero fee" },
+        { name: "OFX", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0045, speed: "1–2 Days", badge: "Zero fee" },
+        { name: "Western Union", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0085, speed: "Minutes", badge: "Cash pickup" },
+        { name: "MoneyGram", fixedFee: 1.99, pctFee: 0.0000, spread: -0.0052, speed: "Minutes", badge: "Cash pickup" },
+        { name: "PayPal / Xoom", fixedFee: 2.99, pctFee: 0.0000, spread: -0.0145, speed: "Instant", badge: "Fast wallet" },
+        { name: "Skydo", fixedFee: 19.00, pctFee: 0.0000, spread: 0.0000, speed: "1 Day", badge: "Mid-market rate" },
+        { name: "Airwallex", fixedFee: 0.00, pctFee: 0.0030, spread: -0.0002, speed: "Same Day", badge: "Low FX fee" },
+        { name: "Currensea", fixedFee: 0.00, pctFee: 0.0050, spread: 0.0000, speed: "Instant", badge: "Card spend" },
+        { name: "Starling Bank", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0012, speed: "Same Day", badge: "Zero fee" },
+        { name: "Monzo", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0020, speed: "Same Day", badge: "Zero fee" },
+        { name: "Azimo / Flywire", fixedFee: 1.50, pctFee: 0.0000, spread: -0.0035, speed: "1–2 Days", badge: "Global payout" },
+        { name: "Ria Money Transfer", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0068, speed: "Minutes", badge: "Cash & bank" },
+        { name: "TorFX", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0055, speed: "1 Day", badge: "Zero fee" },
+        { name: "Currencies Direct", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0060, speed: "1 Day", badge: "Zero fee" },
+        { name: "Skrill", fixedFee: 3.50, pctFee: 0.0000, spread: -0.0160, speed: "Instant", badge: "Digital wallet" },
+        { name: "Neteller", fixedFee: 2.99, pctFee: 0.0000, spread: -0.0150, speed: "Instant", badge: "Digital wallet" },
+        { name: "Payoneer", fixedFee: 0.00, pctFee: 0.0100, spread: -0.0040, speed: "1–2 Days", badge: "Global payout" },
+        { name: "TransferGo", fixedFee: 0.00, pctFee: 0.0000, spread: 0.0008, speed: "Same Day", badge: "Low fee" },
+        { name: "Moneycorp", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0050, speed: "1 Day", badge: "Zero fee" },
+        { name: "Convera", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0065, speed: "1–2 Days", badge: "Business FX" },
+        { name: "WorldFirst", fixedFee: 0.00, pctFee: 0.0030, spread: -0.0010, speed: "Same Day", badge: "Low FX fee" },
+        { name: "Small World", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0030, speed: "Minutes", badge: "Zero fee" },
+        { name: "Pangea", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0026, speed: "Minutes", badge: "Zero fee" },
+        { name: "Remitbee", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0022, speed: "Same Day", badge: "Zero fee" },
+        { name: "Panda Remit", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0016, speed: "Minutes", badge: "Zero fee" },
+        { name: "Intermex", fixedFee: 1.50, pctFee: 0.0000, spread: -0.0048, speed: "Minutes", badge: "Cash pickup" },
+        { name: "NALA", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0014, speed: "Instant", badge: "Zero fee" },
+        { name: "Mukuru", fixedFee: 1.20, pctFee: 0.0000, spread: -0.0042, speed: "Minutes", badge: "Cash & wallet" },
+        { name: "N26", fixedFee: 0.00, pctFee: 0.0000, spread: 0.0000, speed: "Same Day", badge: "Mid-market rate" },
+        { name: "HSBC Global Money", fixedFee: 0.00, pctFee: 0.0000, spread: -0.0075, speed: "Same Day", badge: "Zero fee" }
+      ];
+
+      const fromPerGbp = state.livePerGbp[fromCode] ?? CURRENCIES[fromCode].perGbp;
+
+      return templates.map(p => {
+        const effectiveRate = latestRate * (1 + p.spread);
+        const convertedFixedFee = p.fixedFee * fromPerGbp;
+        const variableFee = amount * p.pctFee;
+        const feeTotal = Number((convertedFixedFee + variableFee).toFixed(2));
+        const netSend = Math.max(0, amount - feeTotal);
+        const payout = netSend * effectiveRate;
+        return {
+          ...p,
+          effectiveRate,
+          payout,
+          feeTotal,
+          hasFee: feeTotal > 0
+        };
+      }).sort((a, b) => b.payout - a.payout);
+    }
+
+    // Custom Currency Picker: closed button shows ONLY acronym (e.g. GBP), open menu shows all currencies
+    function closeAllCurrencyMenus() {
+      document.querySelectorAll(".currency-select-box").forEach(box => {
+        box.classList.remove("open");
+        const trigger = box.querySelector(".currency-trigger");
+        if (trigger) trigger.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    function renderCurrencyMenus() {
+      const sortedCodes = Object.keys(CURRENCIES).sort((a, b) => a.localeCompare(b));
+
+      document.getElementById("fromCurrencyCodeText").textContent = state.fromCode;
+      document.getElementById("toCurrencyCodeText").textContent = state.toCode;
+
+      const buildMenuHtml = (selectedCode, type) => sortedCodes.map(code => {
+        const name = CURRENCIES[code].name;
+        const isSelected = code === selectedCode;
+        return `
+          <button type="button" class="currency-option ${isSelected ? "selected" : ""}" data-type="${type}" data-code="${code}" role="option" aria-selected="${isSelected}">
+            <span class="currency-option-code">${code}</span>
+            <span class="currency-option-name">${name}</span>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("fromCurrencyMenu").innerHTML = buildMenuHtml(state.fromCode, "from");
+      document.getElementById("toCurrencyMenu").innerHTML = buildMenuHtml(state.toCode, "to");
+    }
+
+    function setupCustomCurrencyPickers() {
+      renderCurrencyMenus();
+
+      [
+        { boxId: "fromCurrencyBox", triggerId: "fromCurrencyTrigger" },
+        { boxId: "toCurrencyBox", triggerId: "toCurrencyTrigger" }
+      ].forEach(({ boxId, triggerId }) => {
+        const box = document.getElementById(boxId);
+        const trigger = document.getElementById(triggerId);
+        trigger.addEventListener("click", e => {
+          e.stopPropagation();
+          const wasOpen = box.classList.contains("open");
+          closeAllCurrencyMenus();
+          if (!wasOpen) {
+            box.classList.add("open");
+            trigger.setAttribute("aria-expanded", "true");
+          }
+        });
+      });
+
+      document.querySelectorAll(".currency-menu").forEach(menu => {
+        menu.addEventListener("click", e => {
+          const opt = e.target.closest(".currency-option");
+          if (!opt) return;
+          e.stopPropagation();
+          const { type, code } = opt.dataset;
+          if (type === "from") state.fromCode = code;
+          if (type === "to") state.toCode = code;
+          state.activeIdx = null;
+          closeAllCurrencyMenus();
+          renderCurrencyMenus();
+          if (state.timeframe === "live") initLiveStream();
+          render();
+        });
+      });
+
+      document.addEventListener("click", () => closeAllCurrencyMenus());
+    }
+
+    function render() {
+      const fromInfo = CURRENCIES[state.fromCode];
+      const toInfo = CURRENCIES[state.toCode];
+      const isLive = state.timeframe === "live";
+      const isQuarterly = state.timeframe === "quarterly";
+
+      const resSelect = document.getElementById("resolutionSelect");
+      if (isLive) {
+        resSelect.value = "second";
+        resSelect.disabled = true;
+      } else {
+        if (resSelect.value === "second") {
+          resSelect.value = "daily";
+          state.resolution = "daily";
+        }
+        resSelect.disabled = false;
+      }
+
+      document.getElementById("liveControlsBar").classList.toggle("visible", isLive);
+      document.getElementById("quickLiveBtn").classList.toggle("active", isLive);
+      document.getElementById("quarterBar").classList.toggle("visible", isQuarterly);
+
+      document.querySelectorAll(".q-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.q === state.quarter);
+      });
+
+      const pts = getActivePoints();
+      const vals = pts.map(p => p.r * state.amount);
+
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+      const minIdx = vals.indexOf(minV);
+      const maxIdx = vals.indexOf(maxV);
+
+      const avgV = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const avgR = pts.reduce((a, b) => a + b.r, 0) / pts.length;
+
+      const firstV = vals[0];
+      const lastV = vals[vals.length - 1];
+      const diffV = lastV - firstV;
+      const diffPct = firstV ? ((diffV / firstV) * 100).toFixed(2) : "0.00";
+
+      const swingV = maxV - minV;
+      const swingPct = minV ? ((swingV / minV) * 100).toFixed(2) : "0.00";
+
+      const latestRate = pts[pts.length - 1].r;
+      const rateDec = getRateDecimals(latestRate);
+      const payoutDec = toInfo.decimals;
+
+      document.getElementById("baseCodeLabel").textContent = state.fromCode;
+      document.getElementById("baseSymbol").textContent = fromInfo.symbol;
+      document.getElementById("headerTitle").textContent =
+        `Value of ${fromInfo.symbol}${formatAdaptive(state.amount, 2, 0)} (${state.toCode})`;
+
+      document.getElementById("liveRateVal").textContent = isLive
+        ? `1 ${state.fromCode} = ${latestRate.toFixed(rateDec)} ${state.toCode} (1s Live)`
+        : `1 ${state.fromCode} = ${latestRate.toFixed(rateDec)} ${state.toCode}`;
+
+      if (isLive) {
+        document.getElementById("liveClockLabel").textContent =
+          `LIVE (1s) • ${pts[pts.length - 1].d}`;
+      }
+
+      const netEl = document.getElementById("netChangeVal");
+      netEl.textContent =
+        `${diffV >= 0 ? "+" : ""}${formatAdaptive(diffV, 2, payoutDec)} ${state.toCode} (${diffV >= 0 ? "+" : ""}${diffPct}%)`;
+      netEl.className = `metric-val ${diffV >= 0 ? "pos" : "neg"}`;
+
+      document.getElementById("periodAvgVal").textContent =
+        `${toInfo.prefix}${formatAdaptive(avgV, 2, payoutDec)} (${avgR.toFixed(rateDec)})`;
+
+      document.getElementById("periodSwingVal").textContent =
+        `${toInfo.prefix}${formatAdaptive(swingV, 2, payoutDec)} (${swingPct}%)`;
+
+      document.getElementById("toggleHighBtn").classList.toggle("active", state.showHigh);
+      document.getElementById("toggleLowBtn").classList.toggle("active", state.showLow);
+      document.getElementById("toggleSmaBtn").classList.toggle("active", state.showSma);
+      document.getElementById("toggleBestBtn").classList.toggle("active", state.showBestRate);
+
+      const idx = state.activeIdx !== null ? Math.min(state.activeIdx, pts.length - 1) : pts.length - 1;
+
+      const allProviders = getProvidersForPair(state.fromCode, state.toCode, latestRate, state.amount);
+      const bestProvider = allProviders[0];
+
+      const svg = document.getElementById("chartSvg");
+      const enlarged = state.isChartEnlarged;
+      // Enlarged: zero side padding so first/last points touch the left and right edges.
+      const padL = enlarged ? 0 : 54, padR = enlarged ? 0 : 10;
+      const hideLabels = state.hideLabels;
+      const padT = enlarged ? 34 : 42;          // thin clear band just for the tracker readout
+      const padB = hideLabels ? 10 : 34;
+      let W = 380, H = 245;
+      if (enlarged) {
+        // Match the viewBox to the SVG's real on-screen size (follows actual device orientation)
+        const box = svg.getBoundingClientRect();
+        W = Math.max(280, Math.round(box.width || window.innerWidth));
+        H = Math.max(140, Math.round(box.height || (window.innerHeight - 70)));
+      }
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const scaleVals = [...vals];
+      if (state.showBestRate && bestProvider) scaleVals.push(bestProvider.payout);
+      const scaleMin = Math.min(...scaleVals);
+      const scaleMax = Math.max(...scaleVals);
+      const margin = (scaleMax - scaleMin) * 0.14 || scaleMax * 0.015;
+      const yMin = Math.max(0, scaleMin - margin);
+      const yMax = scaleMax + margin;
+
+      const getX = i => pts.length === 1 ? padL + plotW * 0.5 : padL + (i / (pts.length - 1)) * plotW;
+      const getY = v => padT + plotH - ((v - yMin) / (yMax - yMin || 1)) * plotH;
+
+      const linePts = vals.map((v, i) => `${getX(i)},${getY(v)}`).join(" ");
+      const areaPts = pts.length === 1
+        ? `${getX(0)},${padT + plotH} ${getX(0)},${getY(vals[0])} ${getX(0)},${padT + plotH}`
+        : `${padL},${padT + plotH} ${linePts} ${padL + plotW},${padT + plotH}`;
+
+      const smaWindow = isLive ? 5 : 6;
+      const smaVals = vals.map((_, i) => {
+        const start = Math.max(0, i - (smaWindow - 1));
+        const slice = vals.slice(start, i + 1);
+        return slice.reduce((a, b) => a + b, 0) / slice.length;
+      });
+      const smaPts = smaVals.map((v, i) => `${getX(i)},${getY(v)}`).join(" ");
+
+      const yHigh = getY(maxV);
+      const yLow = getY(minV);
+      const yBest = bestProvider ? getY(bestProvider.payout) : yLow;
+      const activeX = getX(idx);
+      const activeY = getY(vals[idx]);
+
+      const yTicks = [yMax, (yMax + yMin) / 2, yMin];
+      const yStrs = yTicks.map(tv => formatAdaptive(tv, 2, payoutDec));
+      // Enlarged: labels sit in a right-aligned column inside the chart (no side gutter needed)
+      const yLabelX = enlarged ? 6 + Math.ceil(Math.max(...yStrs.map(t => t.length)) * 6.3) : padL - 8;
+      const halo = 'stroke="#18191c" stroke-width="3" stroke-linejoin="round" paint-order="stroke"';
+
+      // Strictly equidistant bottom X-axis slots across the plot width for ALL modes & timeframes
+      const equalFracs = enlarged ? [0, 1 / 3, 2 / 3, 1] : [0.02, 0.34, 0.66, 0.98];
+      const equalAnchors = ["start", "middle", "middle", "end"];
+      let axisLabels = [];
+
+      if (isLive) {
+        const startTs = pts[0].ts;
+        const endTs = pts[pts.length - 1].ts;
+        if (pts.length === 1 || endTs <= startTs) {
+          axisLabels = [{ x: padL + plotW * 0.5, anchor: "middle", label: pts[0].d }];
+        } else {
+          axisLabels = equalFracs.map((frac, slotIdx) => {
+            const normFrac = slotIdx / (equalFracs.length - 1);
+            const ts = Math.round(startTs + (endTs - startTs) * normFrac);
+            return { x: padL + plotW * frac, anchor: equalAnchors[slotIdx], label: formatTimeLabel(new Date(ts)) };
+          });
+        }
+      } else {
+        if (pts.length === 1) {
+          axisLabels = [{ x: padL + plotW * 0.5, anchor: "middle", label: pts[0].d }];
+        } else {
+          axisLabels = equalFracs.map((frac, slotIdx) => {
+            const normFrac = slotIdx / (equalFracs.length - 1);
+            const ti = Math.min(pts.length - 1, Math.round(normFrac * (pts.length - 1)));
+            return { x: padL + plotW * frac, anchor: equalAnchors[slotIdx], label: pts[ti].d };
+          });
+        }
+      }
+      if (enlarged) {
+        // keep first/last labels readable while still sitting at the very edges
+        axisLabels = axisLabels.map(it => ({ ...it, x: it.anchor === "start" ? it.x + 4 : it.anchor === "end" ? it.x - 4 : it.x }));
+      }
+
+      const strokeColor = isLive ? "#81c995" : "#f28b82";
+
+      // Where do H / L labels sit? (needed so the best-rate label can avoid them)
+      const hlX = enlarged ? yLabelX + 8 : padL + 4;
+      const hlBoxes = [];
+      if (state.showHigh) hlBoxes.push({ x0: hlX - 2, x1: hlX + 64, y0: yHigh - 16, y1: yHigh });
+      if (state.showLow) hlBoxes.push({ x0: hlX - 2, x1: hlX + 64, y0: Math.min(padT + plotH - 4, yLow + 13) - 12, y1: Math.min(padT + plotH - 4, yLow + 13) + 2 });
+
+      // Best-rate label: pick a spot that does not touch the curve, H/L labels or the y-axis column
+      let bestLbl = null;
+      if (state.showBestRate && bestProvider) {
+        const txt = `${bestProvider.name}: ${toInfo.prefix}${formatAdaptive(bestProvider.payout, 2, payoutDec)}`;
+        const tw = Math.ceil(txt.length * 5.9) + 6;
+        const curveSpan = (x0, x1) => {
+          let lo = Infinity, hi = -Infinity;
+          for (let i = 0; i < vals.length - 1; i++) {
+            const xa = getX(i), xb = getX(i + 1), ya = getY(vals[i]), yb = getY(vals[i + 1]);
+            const l = Math.max(x0, Math.min(xa, xb)), r = Math.min(x1, Math.max(xa, xb));
+            if (l > r) continue;
+            const f = v => xb === xa ? ya : ya + (yb - ya) * ((v - xa) / (xb - xa));
+            lo = Math.min(lo, f(l), f(r)); hi = Math.max(hi, f(l), f(r));
+          }
+          if (vals.length === 1) { lo = hi = getY(vals[0]); }
+          return lo === Infinity ? null : [lo, hi];
+        };
+        const rightEdge = padL + plotW - 6;
+        const leftEdge = (enlarged ? yLabelX + 8 : padL + 6);
+        const mid = (leftEdge + rightEdge) / 2;
+        const cands = [
+          { anchor: "end",    x0: rightEdge - tw, x1: rightEdge,      above: true },
+          { anchor: "end",    x0: rightEdge - tw, x1: rightEdge,      above: false },
+          { anchor: "middle", x0: mid - tw / 2,   x1: mid + tw / 2,   above: true },
+          { anchor: "middle", x0: mid - tw / 2,   x1: mid + tw / 2,   above: false },
+          { anchor: "start",  x0: leftEdge,       x1: leftEdge + tw,  above: true },
+          { anchor: "start",  x0: leftEdge,       x1: leftEdge + tw,  above: false }
+        ];
+        const fits = c => {
+          const y0 = c.above ? yBest - 17 : yBest + 3, y1 = y0 + 14;
+          if (y0 < padT - 2 || y1 > padT + plotH + 2) return false;
+          if (c.x0 < 0 || c.x1 > W) return false;
+          const span = curveSpan(c.x0 - 4, c.x1 + 4);
+          if (span && span[1] >= y0 - 3 && span[0] <= y1 + 3) return false;
+          if (hlBoxes.some(b => c.x0 < b.x1 && c.x1 > b.x0 && y0 < b.y1 && y1 > b.y0)) return false;
+          return true;
+        };
+        const chosen = cands.find(fits) || cands[0];
+        const x = chosen.anchor === "end" ? chosen.x1 : chosen.anchor === "middle" ? (chosen.x0 + chosen.x1) / 2 : chosen.x0;
+        bestLbl = { txt, x, y: chosen.above ? yBest - 5 : yBest + 12, anchor: chosen.anchor };
+      }
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.26" />
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+
+        ${hideLabels ? "" : `
+        <text x="${yLabelX}" y="11" text-anchor="end" fill="#9aa0a6" font-size="10.5" font-weight="500" ${enlarged ? halo : ""}>Value</text>
+        <text x="${yLabelX}" y="23" text-anchor="end" fill="#9aa0a6" font-size="10.5" font-weight="500" ${enlarged ? halo : ""}>(${state.toCode})</text>
+        `}
+
+        <polygon points="${areaPts}" fill="url(#areaGrad)" />
+        ${pts.length > 1 ? `<polyline fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${linePts}" />` : ""}
+
+        ${state.showSma && pts.length > 1 ? `<polyline fill="none" stroke="#8ab4f8" stroke-width="1.6" stroke-dasharray="4 3" points="${smaPts}" />` : ""}
+
+        ${state.showBestRate && bestProvider ? `
+          <line x1="${padL}" y1="${yBest}" x2="${padL + plotW}" y2="${yBest}" stroke="#fdd663" stroke-opacity="0.8" stroke-width="1.2" stroke-dasharray="3 4" />
+          ${hideLabels || !bestLbl ? "" : `<text x="${bestLbl.x}" y="${bestLbl.y}" text-anchor="${bestLbl.anchor}" fill="#fdd663" font-size="10" font-weight="600" ${halo}>${bestLbl.txt}</text>`}
+        ` : ""}
+
+        ${state.showHigh ? `
+          <line x1="${padL}" y1="${yHigh}" x2="${padL + plotW}" y2="${yHigh}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" />
+          <circle cx="${getX(maxIdx)}" cy="${yHigh}" r="3.5" fill="#81c995" />
+          ${hideLabels ? "" : `<text x="${hlX}" y="${yHigh - 5}" fill="#81c995" font-size="10" font-weight="600" ${halo}>H: ${formatAdaptive(maxV, 2, payoutDec)}</text>`}
+        ` : ""}
+
+        ${state.showLow ? `
+          <line x1="${padL}" y1="${yLow}" x2="${padL + plotW}" y2="${yLow}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 4" />
+          <circle cx="${getX(minIdx)}" cy="${yLow}" r="3.5" fill="#f28b82" />
+          ${hideLabels ? "" : `<text x="${hlX}" y="${Math.min(padT + plotH - 4, yLow + 13)}" fill="#f28b82" font-size="10" font-weight="600" ${halo}>L: ${formatAdaptive(minV, 2, payoutDec)}</text>`}
+        ` : ""}
+
+        <line x1="${activeX}" y1="${padT}" x2="${activeX}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+        <circle cx="${activeX}" cy="${activeY}" r="4.5" fill="${strokeColor}" stroke="#1f2023" stroke-width="2" />
+
+        ${hideLabels ? "" : yTicks.map((tv, ti) => {
+          const ty = Math.max(30, Math.min(padT + plotH, getY(tv) + 4));
+          return `<text x="${yLabelX}" y="${ty}" text-anchor="end" fill="#9aa0a6" font-size="10.5" class="axis-tick-text" ${enlarged ? halo : ""}>${yStrs[ti]}</text>`;
+        }).join("")}
+
+        ${hideLabels ? "" : axisLabels.map(item => `
+          <text x="${item.x}" y="${H - 10}" text-anchor="${item.anchor}" fill="#9aa0a6" font-size="10.5" class="axis-tick-text" ${enlarged ? halo : ""}>${item.label}</text>
+        `).join("")}
+      `;
+
+      // Floating scrub pill: follows the tracker, clamped so it never leaves the chart or covers the y-axis header
+      const pill = document.getElementById("scrubPill");
+      pill.innerHTML =
+        `<div class="pill-main">${toInfo.prefix}${formatAdaptive(vals[idx], 2, payoutDec)}</div>` +
+        `<div class="pill-sub">${pts[idx].r.toFixed(rateDec)} • ${pts[idx].d}</div>`;
+      const svgRect = svg.getBoundingClientRect();
+      const wrapW = svgRect.width || W;
+      const pxPerUnit = wrapW / W;
+      const pillW = pill.offsetWidth;
+      const pillH = pill.offsetHeight;
+      const pxPerUnitY = (svgRect.height || H) / H;
+      const minLeft = hideLabels ? 4 : (enlarged ? yLabelX + 6 : padL);
+      const maxLeft = wrapW - pillW - 4;
+      let pillLeft = activeX * pxPerUnit - pillW / 2;
+      pillLeft = maxLeft < minLeft ? Math.max(4, (wrapW - pillW) / 2) : Math.max(minLeft, Math.min(maxLeft, pillLeft));
+      pill.style.left = pillLeft + "px";
+      // sit directly on top of the tracker line (line starts at padT)
+      pill.style.top = Math.max(0, padT * pxPerUnitY - pillH - 1) + "px";
+
+      // Update Transfer Comparison header and provider cards
+      document.getElementById("transferHeading").textContent =
+        `${state.fromCode} to ${state.toCode} Transfer Comparison`;
+      document.getElementById("transferSub").textContent =
+        `Estimated recipient payout for ${fromInfo.symbol}${formatAdaptive(state.amount, 2, 0)} (after fees)`;
+
+      state.providerCtx = { allProviders, toInfo, fromInfo, payoutDec, rateDec };
+      renderProviderList();
+    }
+
+    // ---------- Provider links: only links that passed the automated check are ever shown ----------
+    // provider-links.json is written by the GitHub Action (scripts/check-links.mjs), which fetches every link
+    // server-side. In the browser we additionally require the entry to be fresh and the site to be reachable.
+    const LINK_MAX_AGE_DAYS = 14;
+    const linkState = { manifest: {}, ping: {} };
+    let linkRenderTimer = null;
+    function scheduleProviderRender() {
+      clearTimeout(linkRenderTimer);
+      linkRenderTimer = setTimeout(renderProviderList, 60);
+    }
+    async function loadLinkManifest() {
+      try {
+        const res = await fetch("provider-links.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("no manifest");
+        const data = await res.json();
+        linkState.manifest = (data && data.links) || {};
+      } catch (e) {
+        linkState.manifest = {};   // no manifest => no links shown at all
+      }
+      scheduleProviderRender();
+    }
+    async function pingLink(name, url) {
+      linkState.ping[name] = "pending";
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 7000);
+      try {
+        // no-cors: we cannot read the response, but a DNS/TLS/network failure rejects
+        await fetch(url, { mode: "no-cors", cache: "no-store", referrerPolicy: "no-referrer", signal: ctrl.signal });
+        linkState.ping[name] = true;
+      } catch (e) {
+        linkState.ping[name] = false;
+      }
+      clearTimeout(timer);
+      scheduleProviderRender();
+    }
+    function getVerifiedLink(name) {
+      const m = linkState.manifest[name];
+      if (!m || typeof m.url !== "string" || !/^https:\/\//.test(m.url)) return null;
+      const ageDays = (Date.now() - Date.parse(m.checkedAt)) / 86400000;
+      if (!(ageDays >= 0 && ageDays <= LINK_MAX_AGE_DAYS)) return null;
+      const st = linkState.ping[name];
+      if (st === undefined) { pingLink(name, m.url); return null; }
+      return st === true ? m.url : null;
+    }
+
+    function providerCardsHtml(list, offset) {
+      const { toInfo, fromInfo, payoutDec, rateDec } = state.providerCtx;
+      return list.map((p, k) => {
+        const i = offset + k;
+        const hl = state.showBestRate && i === 0 ? "highlighted" : "";
+        const link = getVerifiedLink(p.name);
+        const inner = `
+          <div class="provider-top">
+            <span class="provider-name">${p.name}</span>
+            ${p.badge ? `<span class="badge ${p.hasFee ? "fee-badge" : ""}">${p.badge}</span>` : ""}
+            ${link ? `<span class="provider-visit">Visit ↗</span>` : ""}
+          </div>
+          <div class="provider-payout">${toInfo.prefix}${formatAdaptive(p.payout, 2, payoutDec)}</div>
+          <div class="provider-meta">
+            <span>Rate: ${p.effectiveRate.toFixed(rateDec)}</span> •
+            <span>Fee: ${fromInfo.symbol}${p.feeTotal.toFixed(2)}</span> •
+            <span>${p.speed}</span>
+          </div>`;
+        return link
+          ? `<a class="provider-card ${hl}" href="${link}" target="_blank" rel="noopener noreferrer" aria-label="Open ${p.name} in a new tab">${inner}</a>`
+          : `<div class="provider-card ${hl}">${inner}</div>`;
+      }).join("");
+    }
+
+    const TOP_PROVIDER_COUNT = 5;
+    function renderProviderList() {
+      const ctx = state.providerCtx;
+      if (!ctx) return;
+      const all = ctx.allProviders;
+      document.getElementById("providersList").innerHTML = providerCardsHtml(all.slice(0, TOP_PROVIDER_COUNT), 0);
+      const viewAll = document.getElementById("viewAllBtn");
+      viewAll.textContent = `View all ${all.length} providers`;
+      viewAll.style.display = all.length > TOP_PROVIDER_COUNT ? "block" : "none";
+      if (!document.getElementById("providersModal").hidden) {
+        document.getElementById("providersModalTitle").textContent = `${state.fromCode} to ${state.toCode} • All providers`;
+        document.getElementById("providersModalSub").textContent =
+          `${all.length} providers • payout for ${ctx.fromInfo.symbol}${formatAdaptive(state.amount, 2, 0)} (after fees)`;
+        document.getElementById("allProvidersList").innerHTML = providerCardsHtml(all, 0);
+      }
+    }
+    function openProvidersModal() {
+      const modal = document.getElementById("providersModal");
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+      renderProviderList();
+      document.getElementById("allProvidersList").scrollTop = 0;
+      try { history.pushState({ providersModal: true }, ""); } catch (e) {}
+      document.getElementById("providersModalClose").focus();
+    }
+    function closeProvidersModal(fromPop) {
+      const modal = document.getElementById("providersModal");
+      if (modal.hidden) return;
+      modal.hidden = true;
+      document.body.classList.remove("modal-open");
+      if (!fromPop && history.state && history.state.providersModal) { try { history.back(); } catch (e) {} }
+      document.getElementById("viewAllBtn").focus();
+    }
+    document.getElementById("viewAllBtn").onclick = openProvidersModal;
+    document.getElementById("providersModalClose").onclick = () => closeProvidersModal(false);
+    window.addEventListener("popstate", () => closeProvidersModal(true));
+
+    const chartWrap = document.getElementById("chartWrap");
+    function handleScrub(clientX, clientY) {
+      const pts = getActivePoints();
+      if (pts.length <= 1) return;
+      const svgEl = document.getElementById("chartSvg");
+      const rect = svgEl.getBoundingClientRect();
+      let relX;
+      if (state.isChartEnlarged) {
+        // Edge-to-edge plot: the whole SVG width maps to the data range
+        relX = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      } else {
+        const visualLeft = rect.left + 54;
+        const visualW = Math.max(1, rect.width - 64);
+        relX = Math.max(0, Math.min(1, (clientX - visualLeft) / visualW));
+      }
+      state.activeIdx = Math.round(relX * (pts.length - 1));
+      render();
+    }
+    chartWrap.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") handleScrub(e.clientX, e.clientY); });
+    chartWrap.addEventListener("pointerdown", e => {
+      if (e.target.closest("#infoBtn") || e.target.closest("#infoPopover") || e.target.closest("#infoBackdrop") || e.target.closest("#enlargeChartBtn")) return;
+      handleScrub(e.clientX, e.clientY);
+    });
+    chartWrap.addEventListener("pointerleave", () => { state.activeIdx = null; render(); });
+
+    // Double-tap (or double-click) blank chart space toggles axis/chart labels.
+    // Only quick, nearly-stationary taps count, so dragging to scrub never triggers it.
+    const chartToast = document.getElementById("chartToast");
+    let toastTimer = null;
+    function showChartToast(msg) {
+      chartToast.textContent = msg;
+      chartToast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => chartToast.classList.remove("show"), 1600);
+    }
+    function toggleChartLabels() {
+      state.hideLabels = !state.hideLabels;
+      state.activeIdx = null;
+      render();
+      showChartToast(state.hideLabels ? "Labels hidden • double-tap to show" : "Labels shown");
+    }
+    let tapDown = null, lastTap = { t: 0, x: 0, y: 0 };
+    const isChartControl = t => t.closest && (t.closest("#infoBtn") || t.closest("#infoPopover") || t.closest("#infoBackdrop") || t.closest("#enlargeChartBtn"));
+    chartWrap.addEventListener("pointerdown", e => {
+      if (isChartControl(e.target)) return;
+      tapDown = { t: performance.now(), x: e.clientX, y: e.clientY };
+      // Keep receiving this gesture even though the SVG is re-drawn while scrubbing
+      try { chartWrap.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    chartWrap.addEventListener("pointerup", e => {
+      if (!tapDown) return;
+      const moved = Math.hypot(e.clientX - tapDown.x, e.clientY - tapDown.y);
+      const held = performance.now() - tapDown.t;
+      tapDown = null;
+      if (moved > 12 || held > 350) { lastTap.t = 0; return; }
+      const now = performance.now();
+      if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
+        lastTap.t = 0;
+        toggleChartLabels();
+      } else {
+        lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
+    });
+    chartWrap.addEventListener("pointercancel", () => { tapDown = null; lastTap.t = 0; });
+    chartWrap.addEventListener("dblclick", e => e.preventDefault());
+
+    const amountInput = document.getElementById("amountInput");
+    amountInput.addEventListener("input", () => {
+      const val = parseFloat(amountInput.value);
+      state.amount = Number.isFinite(val) && val > 0 ? Math.min(val, 1e15) : 1;
+      render();
+    });
+    document.getElementById("decBtn").onclick = () => { state.amount = Math.max(1, state.amount - 50); amountInput.value = state.amount; render(); };
+    document.getElementById("incBtn").onclick = () => { state.amount = Math.min(1e15, state.amount + 50); amountInput.value = state.amount; render(); };
+
+    document.getElementById("swapBtn").onclick = () => {
+      const prevFrom = state.fromCode;
+      state.fromCode = state.toCode;
+      state.toCode = prevFrom;
+      state.activeIdx = null;
+      renderCurrencyMenus();
+      if (state.timeframe === "live") initLiveStream();
+      render();
+    };
+
+    document.getElementById("resolutionSelect").onchange = e => {
+      state.resolution = e.target.value;
+      state.activeIdx = null;
+      render();
+    };
+    document.getElementById("timeframeSelect").onchange = e => {
+      state.timeframe = e.target.value;
+      state.activeIdx = null;
+      if (state.timeframe === "live") {
+        startLiveStreamLoop();
+      } else {
+        stopLiveStreamLoop();
+      }
+      render();
+    };
+
+    document.querySelectorAll(".q-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.quarter = btn.dataset.q;
+        state.activeIdx = null;
+        render();
+      };
+    });
+
+    document.getElementById("quickLiveBtn").onclick = () => {
+      const tfSelect = document.getElementById("timeframeSelect");
+      if (state.timeframe === "live") {
+        state.timeframe = "6m";
+        tfSelect.value = "6m";
+        stopLiveStreamLoop();
+      } else {
+        state.timeframe = "live";
+        tfSelect.value = "live";
+        startLiveStreamLoop();
+      }
+      state.activeIdx = null;
+      render();
+    };
+
+    document.getElementById("lookbackSelect").onchange = e => {
+      state.lookbackOption = e.target.value;
+      state.activeIdx = null;
+      if (state.timeframe === "live") initLiveStream();
+      render();
+    };
+
+    document.getElementById("toggleHighBtn").onclick = () => { state.showHigh = !state.showHigh; render(); };
+    document.getElementById("toggleLowBtn").onclick = () => { state.showLow = !state.showLow; render(); };
+    document.getElementById("toggleSmaBtn").onclick = () => { state.showSma = !state.showSma; render(); };
+    document.getElementById("toggleBestBtn").onclick = () => { state.showBestRate = !state.showBestRate; render(); };
+
+    const ICON_EXPAND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v4M6 14H2v-4M14 2l-4.5 4.5M2 14l4.5-4.5"/></svg>';
+    const ICON_COLLAPSE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6h-4V2M2 10h4v4M10 6l4-4M6 10l-4 4"/></svg>';
+
+    function syncChartStageUI() {
+      const stage = document.getElementById("chartStage");
+      const enlargeBtn = document.getElementById("enlargeChartBtn");
+      const enlargeIcon = document.getElementById("enlargeIcon");
+      const enlargeLabel = document.getElementById("enlargeLabel");
+
+      document.body.classList.toggle("chart-enlarged", state.isChartEnlarged);
+      stage.classList.toggle("enlarged", state.isChartEnlarged);
+
+      enlargeBtn.classList.toggle("active", state.isChartEnlarged);
+      enlargeBtn.setAttribute("aria-pressed", String(state.isChartEnlarged));
+      enlargeIcon.innerHTML = state.isChartEnlarged ? ICON_COLLAPSE : ICON_EXPAND;
+      enlargeLabel.textContent = state.isChartEnlarged ? "Exit" : "Enlarge";
+      enlargeBtn.setAttribute("aria-label", state.isChartEnlarged ? "Exit full screen chart" : "Enlarge chart to full screen");
+      enlargeBtn.title = enlargeBtn.getAttribute("aria-label");
+    }
+
+    function setChartEnlarged(on) {
+      state.isChartEnlarged = on;
+      syncChartStageUI();
+      render();
+    }
+
+    document.getElementById("enlargeChartBtn").onclick = () => setChartEnlarged(!state.isChartEnlarged);
+
+    // Orientation is automatic: the chart is always drawn at the real viewport size,
+    // so holding the phone in landscape gives a landscape chart and portrait gives portrait.
+    // Browsers report the new size a moment after rotating, so re-render on several signals
+    // and once more after the layout settles.
+    let orientationTimer = null;
+    function rerenderForViewportChange() {
+      if (!state.isChartEnlarged) return;
+      render();
+      clearTimeout(orientationTimer);
+      orientationTimer = setTimeout(() => { if (state.isChartEnlarged) render(); }, 250);
+    }
+    window.addEventListener("resize", rerenderForViewportChange);
+    window.addEventListener("orientationchange", rerenderForViewportChange);
+    if (window.screen && screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener("change", rerenderForViewportChange);
+    }
+    const orientationQuery = window.matchMedia("(orientation: landscape)");
+    if (orientationQuery.addEventListener) orientationQuery.addEventListener("change", rerenderForViewportChange);
+
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      if (!document.getElementById("providersModal").hidden) { closeProvidersModal(false); return; }
+      if (state.isChartEnlarged) setChartEnlarged(false);
+    });
+
+    const popover = document.getElementById("infoPopover");
+    const infoBtn = document.getElementById("infoBtn");
+    const infoCloseBtn = document.getElementById("infoCloseBtn");
+
+    function setInfoPopoverOpen(isOpen) {
+      popover.classList.toggle("open", isOpen);
+      document.getElementById("infoBackdrop").classList.toggle("open", isOpen);
+      infoBtn.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    infoBtn.onclick = e => {
+      e.stopPropagation();
+      setInfoPopoverOpen(!popover.classList.contains("open"));
+    };
+    infoCloseBtn.onclick = e => {
+      e.stopPropagation();
+      setInfoPopoverOpen(false);
+    };
+    document.addEventListener("click", e => {
+      if (popover.classList.contains("open") && !popover.contains(e.target) && e.target !== infoBtn) {
+        setInfoPopoverOpen(false);
+      }
+    });
+
+    document.getElementById("genReportBtn").onclick = () => {
+      const out = document.getElementById("reportOutput");
+      out.style.display = "block";
+      out.textContent =
+        `${document.getElementById("headerTitle").textContent}
+` +
+        `Rate: ${document.getElementById("liveRateVal").textContent}
+` +
+        `Net change: ${document.getElementById("netChangeVal").textContent}
+` +
+        `Period avg: ${document.getElementById("periodAvgVal").textContent}
+` +
+        `Period swing: ${document.getElementById("periodSwingVal").textContent}`;
+    };
+
+    syncChartStageUI();
+    loadLinkManifest();
+    setupCustomCurrencyPickers();
+    fetchLiveRates(false);
+    render();
+  </script>
+</body>
+</html>

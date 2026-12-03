@@ -1,0 +1,35 @@
+name: Check provider links
+
+on:
+  schedule:
+    - cron: "17 5 * * *"        # every day
+  workflow_dispatch: {}          # "Run workflow" button
+  push:
+    paths:
+      - provider-candidates.json
+      - check-links.mjs
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check every provider link
+        run: node check-links.mjs
+      - name: Publish verified links
+        run: |
+          git config user.name "link-checker[bot]"
+          git config user.email "actions@users.noreply.github.com"
+          git add provider-links.json
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update verified provider links"
+            git push
+          fi

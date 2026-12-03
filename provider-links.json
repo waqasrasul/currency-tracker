@@ -1,0 +1,8 @@
+{
+  "checkedAt": "2026-12-03T00:00:00.000Z",
+  "links": {
+    "Remitly": { "url": "https://www.remitly.com/gb", "checkedAt": "2026-12-03T00:00:00.000Z", "status": "manual" },
+    "Wise": { "url": "https://wise.com/", "checkedAt": "2026-12-03T00:00:00.000Z", "status": "manual" },
+    "Revolut": { "url": "https://www.revolut.com/en-GB/money-transfer/", "checkedAt": "2026-12-03T00:00:00.000Z", "status": "manual" }
+  }
+}
