@@ -1,154 +1,154 @@
 {
-  "checkedAt": "2026-12-20T10:51:48.171Z",
+  "checkedAt": "2026-12-21T12:59:59.402Z",
   "links": {
     "Remitly": {
       "url": "https://www.remitly.com/gb",
-      "checkedAt": "2026-12-20T10:51:48.554Z",
+      "checkedAt": "2026-12-21T12:59:59.780Z",
       "status": 200
     },
     "Wise": {
       "url": "https://wise.com/",
-      "checkedAt": "2026-12-20T10:51:49.354Z",
+      "checkedAt": "2026-12-21T13:00:00.561Z",
       "status": 200
     },
     "Atlantic Money": {
       "url": "https://www.atlanticmoney.com/",
-      "checkedAt": "2026-12-20T10:51:53.133Z",
+      "checkedAt": "2026-12-21T13:00:04.477Z",
       "status": 200
     },
     "Xe Money Transfer": {
       "url": "https://www.xe.com/send-money/",
-      "checkedAt": "2026-12-20T10:51:56.613Z",
+      "checkedAt": "2026-12-21T13:00:08.186Z",
       "status": 200
     },
     "WorldRemit": {
       "url": "https://www.worldremit.com/",
-      "checkedAt": "2026-12-20T10:51:56.749Z",
+      "checkedAt": "2026-12-21T13:00:08.325Z",
       "status": 200
     },
     "Sendwave": {
       "url": "https://www.sendwave.com/",
-      "checkedAt": "2026-12-20T10:52:00.203Z",
+      "checkedAt": "2026-12-21T13:00:11.874Z",
       "status": 200
     },
     "LemFi": {
       "url": "https://lemfi.com/",
-      "checkedAt": "2026-12-20T10:52:00.703Z",
+      "checkedAt": "2026-12-21T13:00:12.271Z",
       "status": 200
     },
     "TapTap Send": {
       "url": "https://www.taptapsend.com/",
-      "checkedAt": "2026-12-20T10:52:00.924Z",
+      "checkedAt": "2026-12-21T13:00:13.514Z",
       "status": 200
     },
     "OFX": {
       "url": "https://www.ofx.com/",
-      "checkedAt": "2026-12-20T10:52:01.171Z",
+      "checkedAt": "2026-12-21T13:00:13.832Z",
       "status": 200
     },
     "Western Union": {
       "url": "https://www.westernunion.com/",
-      "checkedAt": "2026-12-20T10:52:01.443Z",
+      "checkedAt": "2026-12-21T13:00:14.434Z",
       "status": 200
     },
     "MoneyGram": {
       "url": "https://www.moneygram.com/",
-      "checkedAt": "2026-12-20T10:52:01.808Z",
+      "checkedAt": "2026-12-21T13:00:15.114Z",
       "status": 200
     },
     "PayPal / Xoom": {
       "url": "https://www.xoom.com/",
-      "checkedAt": "2026-12-20T10:52:01.983Z",
+      "checkedAt": "2026-12-21T13:00:15.304Z",
       "status": 200
     },
     "Skydo": {
       "url": "https://skydo.com/",
-      "checkedAt": "2026-12-20T10:52:04.021Z",
+      "checkedAt": "2026-12-21T13:00:17.046Z",
       "status": 200
     },
     "Airwallex": {
       "url": "https://www.airwallex.com/",
-      "checkedAt": "2026-12-20T10:52:04.684Z",
+      "checkedAt": "2026-12-21T13:00:17.553Z",
       "status": 200
     },
     "Currensea": {
       "url": "https://www.currensea.com/",
-      "checkedAt": "2026-12-20T10:52:05.706Z",
+      "checkedAt": "2026-12-21T13:00:18.638Z",
       "status": 200
     },
     "Starling Bank": {
       "url": "https://www.starlingbank.com/",
-      "checkedAt": "2026-12-20T10:52:06.045Z",
+      "checkedAt": "2026-12-21T13:00:19.150Z",
       "status": 200
     },
     "Monzo": {
       "url": "https://monzo.com/",
-      "checkedAt": "2026-12-20T10:52:06.237Z",
+      "checkedAt": "2026-12-21T13:00:19.358Z",
       "status": 200
     },
     "Azimo / Flywire": {
       "url": "https://azimo.com/",
-      "checkedAt": "2026-12-20T10:52:06.809Z",
+      "checkedAt": "2026-12-21T13:00:19.722Z",
       "status": 200
     },
     "Skrill": {
       "url": "https://www.skrill.com/",
-      "checkedAt": "2026-12-20T10:52:17.195Z",
+      "checkedAt": "2026-12-21T13:00:30.075Z",
       "status": 200
     },
     "Neteller": {
       "url": "https://www.neteller.com/",
-      "checkedAt": "2026-12-20T10:52:17.511Z",
+      "checkedAt": "2026-12-21T13:00:30.399Z",
       "status": 200
     },
     "TransferGo": {
       "url": "https://www.transfergo.com/",
-      "checkedAt": "2026-12-20T10:52:20.815Z",
+      "checkedAt": "2026-12-21T13:00:33.869Z",
       "status": 200
     },
     "Moneycorp": {
       "url": "https://www.moneycorp.com/",
-      "checkedAt": "2026-12-20T10:52:21.163Z",
+      "checkedAt": "2026-12-21T13:00:34.448Z",
       "status": 200
     },
     "WorldFirst": {
       "url": "https://www.worldfirst.com/",
-      "checkedAt": "2026-12-20T10:52:24.649Z",
+      "checkedAt": "2026-12-21T13:00:38.107Z",
       "status": 200
     },
     "Small World": {
       "url": "https://www.smallworldfs.com/",
-      "checkedAt": "2026-12-20T10:52:25.188Z",
+      "checkedAt": "2026-12-21T13:00:38.694Z",
       "status": 200
     },
     "Pangea": {
       "url": "https://www.pangeamoneytransfer.com/",
-      "checkedAt": "2026-12-20T10:52:25.399Z",
+      "checkedAt": "2026-12-21T13:00:38.871Z",
       "status": 200
     },
     "Panda Remit": {
       "url": "https://www.pandaremit.com/",
-      "checkedAt": "2026-12-20T10:52:29.998Z",
+      "checkedAt": "2026-12-21T13:00:44.741Z",
       "status": 200
     },
     "Intermex": {
       "url": "https://www.intermexonline.com/",
-      "checkedAt": "2026-12-20T10:52:30.298Z",
+      "checkedAt": "2026-12-21T13:00:45.053Z",
       "status": 200
     },
     "NALA": {
       "url": "https://nala.com/",
-      "checkedAt": "2026-12-20T10:52:30.653Z",
+      "checkedAt": "2026-12-21T13:00:45.392Z",
       "status": 200
     },
     "N26": {
       "url": "https://n26.com/",
-      "checkedAt": "2026-12-20T10:52:34.805Z",
+      "checkedAt": "2026-12-21T13:00:49.075Z",
       "status": 200
     },
     "HSBC Global Money": {
       "url": "https://www.hsbc.co.uk/",
-      "checkedAt": "2026-12-20T10:52:35.338Z",
+      "checkedAt": "2026-12-21T13:00:49.744Z",
       "status": 200
     }
   }
